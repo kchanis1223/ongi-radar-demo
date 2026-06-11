@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>온기레이더 — 에너지복지 관제 시스템</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --navy:#1b2a44; --navy2:#22345;
+    --ink:#252b33; --sub:#788391; --faint:#9aa4b0;
+    --line:#e2e6eb; --line2:#eef1f4;
+    --bg:#f4f5f7; --card:#fff;
+    --brand:#e8743c; --blue:#3568c9; --blue-soft:#f0f5fd;
+    --red:#cf3f36; --red-soft:#fdf3f2;
+    --amber:#b97f1f; --amber-soft:#fdf8ec;
+    --green:#2e8b62; --green-soft:#f0f9f4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:14px}
+  body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.45;
+       font-variant-numeric:tabular-nums}
+  button{font-family:inherit}
+
+  /* ── 상단 GNB ── */
+  .gnb{background:var(--navy);color:#fff;height:52px;display:flex;align-items:center;
+       padding:0 22px;gap:26px}
+  .brand{display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:700;letter-spacing:-.2px}
+  .brand svg{display:block}
+  .gnb nav{display:flex;gap:2px;height:100%}
+  .gnb nav a{color:rgba(255,255,255,.62);text-decoration:none;font-size:13.5px;
+       display:flex;align-items:center;padding:0 13px;border-bottom:2px solid transparent}
+  .gnb nav a.on{color:#fff;border-bottom-color:var(--brand);font-weight:600}
+  .gnb .right{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12.5px}
+  .gnb select{background:var(--navy2);color:#fff;border:1px solid rgba(255,255,255,.18);
+       border-radius:5px;padding:4px 8px;font-size:12.5px;font-family:inherit}
+  .user{display:flex;align-items:center;gap:7px;color:rgba(255,255,255,.85)}
+  .avatar{width:26px;height:26px;border-radius:50%;background:var(--brand);
+       display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700}
+
+  /* ── 상태 스트립 ── */
+  .strip{background:#fff;border-bottom:1px solid var(--line);padding:7px 22px;
+       display:flex;align-items:center;gap:18px;font-size:12.5px;color:var(--sub)}
+  .strip b{color:var(--ink);font-weight:600}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:1px}
+  .dot.live{background:var(--green)}
+  .strip .alert-chip{color:var(--red);font-weight:600}
+  .strip .right{margin-left:auto}
+
+  .page{max-width:1280px;margin:0 auto;padding:18px 22px 40px}
+
+  /* ── 한파 배너 ── */
+  .banner{display:flex;align-items:center;gap:14px;background:linear-gradient(90deg,#eaf1fc,#f3f7fd);
+       border:1px solid #cdddf5;border-left:4px solid var(--blue);border-radius:6px;
+       padding:11px 16px;margin-bottom:16px}
+  .banner .t{font-size:13.5px}
+  .banner .t b{color:var(--blue)}
+  .banner .s{font-size:12px;color:var(--sub);margin-top:1px}
+  .banner .cta{margin-left:auto;font-size:12px;color:var(--blue);font-weight:600;white-space:nowrap;
+       border:1px solid #c3d6f3;background:#fff;border-radius:5px;padding:6px 12px;cursor:pointer}
+
+  /* ── KPI ── */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:13px 16px 12px;
+       position:relative}
+  .kpi .label{font-size:12px;color:var(--sub)}
+  .kpi .val{font-size:24px;font-weight:700;letter-spacing:-.4px;margin-top:3px}
+  .kpi .delta{font-size:11.5px;margin-top:2px;color:var(--faint)}
+  .kpi .delta.up{color:var(--red)}
+  .kpi .delta.dn{color:var(--green)}
+  .kpi.warn{border-top:3px solid var(--red)}
+  .kpi.warn .val{color:var(--red)}
+
+  /* ── 카드 공통 ── */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
+  .card-h{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .card-h h2{font-size:14px;font-weight:700;letter-spacing:-.2px}
+  .card-h .cnt{font-size:12px;color:var(--faint)}
+  .card-h .tools{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .card-h select{border:1px solid var(--line);border-radius:5px;padding:5px 8px;font-size:12px;
+       color:var(--ink);background:#fff;font-family:inherit}
+
+  .main{display:grid;grid-template-columns:740px 1fr;gap:14px;align-items:start;margin-bottom:14px}
+
+  /* ── 큐 테이블 (10행 + 개별 스크롤) ── */
+  .queue-scroll{max-height:431px;overflow-y:auto}
+  .queue-scroll::-webkit-scrollbar{width:9px}
+  .queue-scroll::-webkit-scrollbar-thumb{background:#cfd5db;border-radius:5px;border:2px solid #fff}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{position:sticky;top:0;background:#fafbfc;z-index:1;font-size:11.5px;color:var(--sub);
+       font-weight:600;text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);
+       white-space:nowrap}
+  td{padding:0 12px;height:39px;border-bottom:1px solid var(--line2);white-space:nowrap;vertical-align:middle}
+  tr.row{cursor:pointer}
+  tr.row:hover td{background:#f8f9fb}
+  tr.row.sel td{background:var(--blue-soft)}
+  tr.row.sel td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+  .rank{color:var(--faint);font-size:12px;width:30px}
+  .hid{font-weight:600}
+  .gap{color:var(--red);font-weight:700}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:3px;
+       background:#f1f3f5;color:var(--sub);margin-right:3px}
+  .lvl{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+  .lvl::before{content:"";width:7px;height:7px;border-radius:50%}
+  .lvl.danger{color:var(--red)} .lvl.danger::before{background:var(--red)}
+  .lvl.warning{color:var(--amber)} .lvl.warning::before{background:var(--amber)}
+  .st{font-size:12px;color:var(--sub)}
+  .st.unvisited{color:var(--red);font-weight:600}
+
+  /* ── 상세 패널 ── */
+  .detail{padding:16px}
+  .detail .head{display:flex;align-items:baseline;gap:8px;margin-bottom:2px}
+  .detail .head h3{font-size:16px;letter-spacing:-.2px}
+  .detail .sub{color:var(--sub);font-size:12px;margin-bottom:14px}
+  .sec-label{font-size:11.5px;font-weight:600;color:var(--faint);letter-spacing:.4px;margin-bottom:8px}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+  .bar-row .lab{width:62px;font-size:12px;color:var(--sub);flex-shrink:0;text-align:right}
+  .bar-track{flex:1;height:20px;background:#f1f3f5;border-radius:3px;overflow:hidden}
+  .bar{height:100%;display:flex;align-items:center;justify-content:flex-end;
+       padding-right:7px;color:#fff;font-size:11px;font-weight:600;min-width:52px}
+  .bar.exp{background:var(--blue)}
+  .bar.act{background:var(--red)}
+  .gapline{font-size:12px;color:var(--sub);margin:6px 0 16px}
+  .gapline b{color:var(--red)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+  .chip{font-size:11.5px;padding:3px 9px;border-radius:4px;background:var(--red-soft);
+       color:var(--red);border:1px solid #f3d8d6}
+  .conf{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub);margin-bottom:16px}
+  .conf .meter{flex:1;max-width:130px;height:5px;background:#eef0f2;border-radius:3px;overflow:hidden}
+  .conf .meter i{display:block;height:100%;background:var(--blue)}
+  .conf b{color:var(--ink)}
+  .actions{display:flex;gap:8px;margin-bottom:16px}
+  .btn{font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:5px;cursor:pointer;
+       border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn:hover{filter:brightness(.96)}
+  .fb{border-top:1px solid var(--line);padding-top:13px}
+  .fb .opts{display:flex;gap:6px}
+  .fb .opt{flex:1;font-size:12px;padding:7px 0;border-radius:5px;border:1px solid var(--line);
+       background:#fff;cursor:pointer;color:var(--sub)}
+  .fb .opt:hover{background:#f8f9fb}
+  .fb .opt.on{border-color:var(--green);background:var(--green-soft);color:var(--green);font-weight:600}
+  .fb .done{font-size:11.5px;color:var(--green);margin-top:8px;display:none}
+
+  /* ── 하단 ── */
+  .bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .dist{padding:10px 16px 14px}
+  .dist-row{display:flex;align-items:center;gap:10px;font-size:12.5px;padding:5px 0}
+  .dist-row .dong{width:56px;color:var(--sub)}
+  .dist-track{flex:1;height:13px;background:#f1f3f5;border-radius:3px;overflow:hidden;display:flex}
+  .dist-high{background:var(--red)} .dist-mid{background:#eba8a3}
+  .dist-high,.dist-mid{height:100%}
+  .dist-row .cnt{width:78px;text-align:right;font-size:11.5px;color:var(--faint)}
+  .metrics{padding:14px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .metric .k{font-size:11.5px;color:var(--sub)}
+  .metric .v{font-size:20px;font-weight:700;letter-spacing:-.3px;margin-top:2px}
+  .metric .s{font-size:11px;color:var(--green);margin-top:1px}
+  .footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);
+       display:flex;font-size:11.5px;color:var(--faint)}
+  .footer .r{margin-left:auto}
+
+  /* 토스트 */
+  #toast{position:fixed;right:20px;bottom:20px;background:var(--navy);color:#fff;
+       font-size:12.5px;padding:10px 16px;border-radius:6px;opacity:0;transform:translateY(8px);
+       transition:all .25s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  #toast.show{opacity:1;transform:none}
+
+  @media (max-width:1080px){.main{grid-template-columns:1fr}.bottom{grid-template-columns:1fr}
+    .kpis{grid-template-columns:repeat(2,1fr)}.gnb nav{display:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast"></div>
+<script>
+window.ONGI_DATA = {
+ "meta": {
+  "region": "성북구",
+  "period": "2025-12~2026-02",
+  "generated_at": "2026-06-11T11:51:15+09:00",
+  "synthetic": true
+ },
+ "coldwave": {
+  "active": true,
+  "region": "성북구",
+  "temp_anomaly_c": -6.5,
+  "day": 11
+ },
+ "kpis": {
+  "monitored": 5000,
+  "new_flags_today": 37,
+  "unvisited_high": 22,
+  "cumulative_found": 79
+ },
+ "households": [
+  {
+   "id": "A-4416",
+   "dong": "삼선동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.9121,
+   "confidence": 0.91,
+   "gap_pct": -75.2,
+   "expected_kwh": 4623.7,
+   "actual_kwh": 1148.5,
+   "reasons": [
+    "기대 난방 대비 −75%",
+    "한파 11일 노출",
+    "독거·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-1551",
+   "dong": "석관동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.9029,
+   "confidence": 0.9,
+   "gap_pct": -73.3,
+   "expected_kwh": 4181.7,
+   "actual_kwh": 1115.3,
+   "reasons": [
+    "기대 난방 대비 −73%",
+    "한파 11일 노출",
+    "독거·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-2847",
+   "dong": "삼선동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.9005,
+   "confidence": 0.9,
+   "gap_pct": -72.9,
+   "expected_kwh": 7566.6,
+   "actual_kwh": 2052.5,
+   "reasons": [
+    "기대 난방 대비 −73%",
+    "한파 11일 노출",
+    "고령·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-0601",
+   "dong": "보문동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8993,
+   "confidence": 0.9,
+   "gap_pct": -72.7,
+   "expected_kwh": 7742.0,
+   "actual_kwh": 2116.5,
+   "reasons": [
+    "기대 난방 대비 −73%",
+    "한파 11일 노출",
+    "고령·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-3133",
+   "dong": "월곡동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8985,
+   "confidence": 0.9,
+   "gap_pct": -72.5,
+   "expected_kwh": 2516.8,
+   "actual_kwh": 691.9,
+   "reasons": [
+    "기대 난방 대비 −72%",
+    "한파 11일 노출",
+    "독거·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-1448",
+   "dong": "보문동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8954,
+   "confidence": 0.9,
+   "gap_pct": -72.0,
+   "expected_kwh": 6112.4,
+   "actual_kwh": 1714.5,
+   "reasons": [
+    "기대 난방 대비 −72%",
+    "한파 11일 노출",
+    "독거·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-0011",
+   "dong": "월곡동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8929,
+   "confidence": 0.89,
+   "gap_pct": -71.5,
+   "expected_kwh": 9261.5,
+   "actual_kwh": 2638.8,
+   "reasons": [
+    "기대 난방 대비 −72%",
+    "한파 11일 노출",
+    "고령·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-0561",
+   "dong": "삼선동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8832,
+   "confidence": 0.88,
+   "gap_pct": -69.9,
+   "expected_kwh": 8171.6,
+   "actual_kwh": 2461.1,
+   "reasons": [
+    "기대 난방 대비 −70%",
+    "한파 11일 노출",
+    "고령·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-1108",
+   "dong": "보문동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8799,
+   "confidence": 0.88,
+   "gap_pct": -69.4,
+   "expected_kwh": 6801.3,
+   "actual_kwh": 2083.7,
+   "reasons": [
+    "기대 난방 대비 −69%",
+    "한파 11일 노출",
+    "고령·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-2633",
+   "dong": "돈암동",
+   "tags": [
+    "독거",
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8798,
+   "confidence": 0.88,
+   "gap_pct": -69.3,
+   "expected_kwh": 6065.4,
+   "actual_kwh": 1859.4,
+   "reasons": [
+    "기대 난방 대비 −69%",
+    "한파 11일 노출",
+    "독거·고령·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-1720",
+   "dong": "장위동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8788,
+   "confidence": 0.88,
+   "gap_pct": -69.2,
+   "expected_kwh": 4696.6,
+   "actual_kwh": 1447.2,
+   "reasons": [
+    "기대 난방 대비 −69%",
+    "한파 11일 노출",
+    "독거·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-2924",
+   "dong": "장위동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8745,
+   "confidence": 0.87,
+   "gap_pct": -68.5,
+   "expected_kwh": 4726.3,
+   "actual_kwh": 1487.8,
+   "reasons": [
+    "기대 난방 대비 −68%",
+    "한파 11일 노출",
+    "독거·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-4996",
+   "dong": "석관동",
+   "tags": [
+    "독거",
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8731,
+   "confidence": 0.87,
+   "gap_pct": -68.3,
+   "expected_kwh": 7901.9,
+   "actual_kwh": 2503.9,
+   "reasons": [
+    "기대 난방 대비 −68%",
+    "한파 11일 노출",
+    "독거·고령·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "방문완료"
+  },
+  {
+   "id": "A-0379",
+   "dong": "장위동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8696,
+   "confidence": 0.87,
+   "gap_pct": -67.8,
+   "expected_kwh": 4487.4,
+   "actual_kwh": 1445.6,
+   "reasons": [
+    "기대 난방 대비 −68%",
+    "한파 11일 노출",
+    "독거·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-2732",
+   "dong": "길음동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8641,
+   "confidence": 0.86,
+   "gap_pct": -67.0,
+   "expected_kwh": 5402.6,
+   "actual_kwh": 1782.8,
+   "reasons": [
+    "기대 난방 대비 −67%",
+    "한파 11일 노출",
+    "고령·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-0255",
+   "dong": "석관동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8635,
+   "confidence": 0.86,
+   "gap_pct": -66.9,
+   "expected_kwh": 5061.5,
+   "actual_kwh": 1674.8,
+   "reasons": [
+    "기대 난방 대비 −67%",
+    "한파 11일 노출",
+    "고령·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-0287",
+   "dong": "월곡동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8614,
+   "confidence": 0.86,
+   "gap_pct": -66.6,
+   "expected_kwh": 3532.2,
+   "actual_kwh": 1179.3,
+   "reasons": [
+    "기대 난방 대비 −67%",
+    "한파 11일 노출",
+    "독거·저소득"
+   ],
+   "status": "방문예정"
+  },
+  {
+   "id": "A-3217",
+   "dong": "월곡동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8588,
+   "confidence": 0.86,
+   "gap_pct": -66.3,
+   "expected_kwh": 3321.2,
+   "actual_kwh": 1120.6,
+   "reasons": [
+    "기대 난방 대비 −66%",
+    "한파 11일 노출",
+    "독거·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-2369",
+   "dong": "정릉동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8454,
+   "confidence": 0.85,
+   "gap_pct": -64.5,
+   "expected_kwh": 5241.5,
+   "actual_kwh": 1861.4,
+   "reasons": [
+    "기대 난방 대비 −64%",
+    "한파 11일 노출",
+    "독거·저소득"
+   ],
+   "status": "방문완료"
+  },
+  {
+   "id": "A-1200",
+   "dong": "삼선동",
+   "tags": [
+    "독거",
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.845,
+   "confidence": 0.84,
+   "gap_pct": -64.4,
+   "expected_kwh": 2837.8,
+   "actual_kwh": 1009.4,
+   "reasons": [
+    "기대 난방 대비 −64%",
+    "한파 11일 노출",
+    "독거·고령·저소득"
+   ],
+   "status": "방문예정"
+  },
+  {
+   "id": "A-4374",
+   "dong": "길음동",
+   "tags": [
+    "독거",
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8427,
+   "confidence": 0.84,
+   "gap_pct": -64.1,
+   "expected_kwh": 9759.5,
+   "actual_kwh": 3499.8,
+   "reasons": [
+    "기대 난방 대비 −64%",
+    "한파 11일 노출",
+    "독거·고령·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-2828",
+   "dong": "삼선동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8396,
+   "confidence": 0.84,
+   "gap_pct": -63.7,
+   "expected_kwh": 9994.9,
+   "actual_kwh": 3623.2,
+   "reasons": [
+    "기대 난방 대비 −64%",
+    "한파 11일 노출",
+    "고령·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-2607",
+   "dong": "석관동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8369,
+   "confidence": 0.84,
+   "gap_pct": -63.4,
+   "expected_kwh": 5424.9,
+   "actual_kwh": 1984.3,
+   "reasons": [
+    "기대 난방 대비 −63%",
+    "한파 11일 노출",
+    "독거·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "방문완료"
+  },
+  {
+   "id": "A-4223",
+   "dong": "석관동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8341,
+   "confidence": 0.83,
+   "gap_pct": -63.1,
+   "expected_kwh": 6537.7,
+   "actual_kwh": 2413.7,
+   "reasons": [
+    "기대 난방 대비 −63%",
+    "한파 11일 노출",
+    "독거·저소득"
+   ],
+   "status": "방문예정"
+  },
+  {
+   "id": "A-3128",
+   "dong": "삼선동",
+   "tags": [
+    "독거",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8298,
+   "confidence": 0.83,
+   "gap_pct": -62.6,
+   "expected_kwh": 4562.9,
+   "actual_kwh": 1708.1,
+   "reasons": [
+    "기대 난방 대비 −63%",
+    "한파 11일 노출",
+    "독거·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-4858",
+   "dong": "삼선동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8247,
+   "confidence": 0.82,
+   "gap_pct": -62.0,
+   "expected_kwh": 9317.9,
+   "actual_kwh": 3543.4,
+   "reasons": [
+    "기대 난방 대비 −62%",
+    "한파 11일 노출",
+    "고령·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "방문예정"
+  },
+  {
+   "id": "A-1813",
+   "dong": "삼선동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8245,
+   "confidence": 0.82,
+   "gap_pct": -61.9,
+   "expected_kwh": 6716.9,
+   "actual_kwh": 2555.8,
+   "reasons": [
+    "기대 난방 대비 −62%",
+    "한파 11일 노출",
+    "고령·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-1842",
+   "dong": "보문동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.821,
+   "confidence": 0.82,
+   "gap_pct": -61.5,
+   "expected_kwh": 4638.4,
+   "actual_kwh": 1783.6,
+   "reasons": [
+    "기대 난방 대비 −62%",
+    "한파 11일 노출",
+    "고령·저소득"
+   ],
+   "status": "방문완료"
+  },
+  {
+   "id": "A-0859",
+   "dong": "삼선동",
+   "tags": [
+    "독거",
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8181,
+   "confidence": 0.82,
+   "gap_pct": -61.2,
+   "expected_kwh": 6033.2,
+   "actual_kwh": 2339.5,
+   "reasons": [
+    "기대 난방 대비 −61%",
+    "한파 11일 노출",
+    "독거·고령·저소득"
+   ],
+   "status": "미방문"
+  },
+  {
+   "id": "A-2699",
+   "dong": "삼선동",
+   "tags": [
+    "고령",
+    "저소득"
+   ],
+   "risk_level": "높음",
+   "risk_score": 0.8112,
+   "confidence": 0.81,
+   "gap_pct": -60.5,
+   "expected_kwh": 7281.8,
+   "actual_kwh": 2878.8,
+   "reasons": [
+    "기대 난방 대비 −60%",
+    "한파 11일 노출",
+    "고령·저소득",
+    "난방 감면 미신청(추정)"
+   ],
+   "status": "미방문"
+  }
+ ],
+ "region_dist": [
+  {
+   "dong": "석관동",
+   "count": 41,
+   "high": 10
+  },
+  {
+   "dong": "월곡동",
+   "count": 31,
+   "high": 7
+  },
+  {
+   "dong": "보문동",
+   "count": 30,
+   "high": 7
+  },
+  {
+   "dong": "삼선동",
+   "count": 30,
+   "high": 11
+  },
+  {
+   "dong": "길음동",
+   "count": 29,
+   "high": 5
+  },
+  {
+   "dong": "정릉동",
+   "count": 29,
+   "high": 2
+  },
+  {
+   "dong": "장위동",
+   "count": 26,
+   "high": 6
+  },
+  {
+   "dong": "돈암동",
+   "count": 24,
+   "high": 2
+  }
+ ],
+ "metrics": {
+  "n_households": 5000,
+  "n_positive": 84,
+  "base_rate": 0.0168,
+  "n_flagged": 240,
+  "precision": 0.333,
+  "recall": 0.952,
+  "auc": 0.998,
+  "lift_topk": 19.8,
+  "vs_simple_rule": {
+   "rule": "시즌 사용량 절대값 하위 240가구 플래그",
+   "precision": 0.2,
+   "recall": 0.571,
+   "precision_improvement_pct": 66.7
+  },
+  "note": "합성 데이터 기반 방법론 시연 — 실제 성능 주장 아님"
+ }
+};
+
+</script>
+<script>
+(function(){
+  const D = window.ONGI_DATA;
+  const root = document.getElementById('root');
+  if(!D){ root.innerHTML = '<div style="padding:60px;text-align:center;color:#788391">데이터를 불러올 수 없습니다. 관리자에게 문의하세요.</div>'; return; }
+
+  const fmt = n => Math.round(n).toLocaleString('ko-KR');
+  let selId = D.households[0] && D.households[0].id;
+  let dongFilter = '전체';
+
+  const LOGO = '<svg width="20" height="20" viewBox="0 0 20 20" fill="none">'
+    +'<circle cx="10" cy="10" r="8.6" stroke="#e8743c" stroke-width="1.6" opacity=".45"/>'
+    +'<circle cx="10" cy="10" r="5.2" stroke="#e8743c" stroke-width="1.6" opacity=".75"/>'
+    +'<circle cx="10" cy="10" r="1.9" fill="#e8743c"/></svg>';
+
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2400);
+  }
+
+  function lvl(l){ return '<span class="lvl '+(l==='높음'?'danger':'warning')+'">'+l+'</span>'; }
+
+  function render(){
+    const list = D.households.filter(x => dongFilter==='전체' || x.dong===dongFilter);
+    if(!list.find(x=>x.id===selId)) selId = list[0] && list[0].id;
+    const h = D.households.find(x=>x.id===selId) || D.households[0];
+    const cw = D.coldwave, k = D.kpis, M = D.metrics;
+    const dongs = ['전체', ...new Set(D.households.map(x=>x.dong))];
+    const maxDist = Math.max(...D.region_dist.map(r=>r.count),1);
+    const genAt = D.meta.generated_at.slice(0,16).replace('T',' ');
+
+    root.innerHTML = `
+    <div class="gnb">
+      <span class="brand">${LOGO} 온기레이더</span>
+      <nav>
+        <a class="on" href="#">관제 현황</a><a href="#">가구 관리</a>
+        <a href="#">방문 일정</a><a href="#">보고서</a><a href="#">설정</a>
+      </nav>
+      <div class="right">
+        <select><option>서울 성북구</option><option disabled>지역 추가...</option></select>
+        <span class="user"><span class="avatar">김</span>김주무관 · 복지정책과</span>
+      </div>
+    </div>
+
+    <div class="strip">
+      <span><span class="dot live"></span>실시간 연동</span>
+      <span>검침 기준 <b>${genAt}</b></span>
+      <span>관측 기간 <b>${D.meta.period}</b></span>
+      ${cw.active?'<span class="alert-chip">한파경보 발효 중 · '+cw.day+'일째</span>':''}
+      <span class="right">평년 대비 <b>${cw.temp_anomaly_c}°C</b></span>
+    </div>
+
+    <div class="page">
+      ${cw.active?`
+      <div class="banner">
+        <div>
+          <div class="t"><b>한파경보 발효 중</b> — ${cw.region} 평년 대비 ${cw.temp_anomaly_c}°C. 위험 의심 가구가 자동으로 상향 정렬되었습니다.</div>
+          <div class="s">한파 초기 72시간이 위기 가구 발굴의 골든타임입니다. 미조치 고위험 가구를 우선 배정하세요.</div>
+        </div>
+        <button class="cta" data-act="plan">금일 방문계획 생성</button>
+      </div>`:''}
+
+      <div class="kpis">
+        <div class="kpi"><div class="label">관제 대상 가구</div><div class="val">${fmt(k.monitored)}</div><div class="delta">동의 기반 검침 연동</div></div>
+        <div class="kpi"><div class="label">금일 신규 위험 감지</div><div class="val">${k.new_flags_today}</div><div class="delta up">▲ 전일 대비 +9</div></div>
+        <div class="kpi warn"><div class="label">미조치 고위험</div><div class="val">${k.unvisited_high}</div><div class="delta">즉시 방문 배정 필요</div></div>
+        <div class="kpi"><div class="label">동절기 누적 발굴</div><div class="val">${k.cumulative_found}</div><div class="delta dn">조치 완료율 87%</div></div>
+      </div>
+
+      <div class="main">
+        <div class="card">
+          <div class="card-h">
+            <h2>위험 의심 가구</h2><span class="cnt">${list.length}가구 · 위험도순</span>
+            <div class="tools">
+              <select id="dongSel">${dongs.map(d=>'<option'+(d===dongFilter?' selected':'')+'>'+d+'</option>').join('')}</select>
+            </div>
+          </div>
+          <div class="queue-scroll">
+            <table>
+              <thead><tr><th></th><th>가구번호</th><th>행정동</th><th>취약유형</th><th>기대 대비</th><th>위험도</th><th>조치상태</th></tr></thead>
+              <tbody>
+              ${list.map((x,i)=>`
+                <tr class="row ${x.id===h.id?'sel':''}" data-id="${x.id}">
+                  <td class="rank">${i+1}</td>
+                  <td class="hid">${x.id}</td>
+                  <td>${x.dong}</td>
+                  <td>${x.tags.map(t=>'<span class="tag">'+t+'</span>').join('')||'<span class="tag">일반</span>'}</td>
+                  <td class="gap">${x.gap_pct.toFixed(0)}%</td>
+                  <td>${lvl(x.risk_level)}</td>
+                  <td><span class="st ${x.status==='미방문'?'unvisited':''}">${x.status}</span></td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card detail">
+          <div class="head"><h3>${h.id}</h3>${lvl(h.risk_level)}</div>
+          <div class="sub">${h.dong} · ${h.tags.join(' · ')||'일반'} · 조치상태 ${h.status}</div>
+
+          <div class="sec-label">난방 사용 분석</div>
+          <div class="bar-row"><span class="lab">기대 사용량</span>
+            <div class="bar-track"><div class="bar exp" style="width:100%">${fmt(h.expected_kwh)} kWh</div></div></div>
+          <div class="bar-row"><span class="lab">실제 사용량</span>
+            <div class="bar-track"><div class="bar act" style="width:${Math.max(9,Math.round(h.actual_kwh/h.expected_kwh*100))}%">${fmt(h.actual_kwh)} kWh</div></div></div>
+          <div class="gapline">기상·가구 특성 보정 기대치 대비 <b>${h.gap_pct.toFixed(0)}%</b> — 동절기 난방 중단이 의심됩니다.</div>
+
+          <div class="sec-label">판단 근거</div>
+          <div class="chips">${h.reasons.map(r=>'<span class="chip">'+r+'</span>').join('')}</div>
+          <div class="conf">위험 확신도 <div class="meter"><i style="width:${Math.round(h.confidence*100)}%"></i></div> <b>${Math.round(h.confidence*100)}%</b></div>
+
+          <div class="actions">
+            <button class="btn primary" data-act="visit">방문 배정</button>
+            <button class="btn" data-act="doc">감면·바우처 안내문 생성</button>
+          </div>
+
+          <div class="fb">
+            <div class="sec-label">현장 확인 결과</div>
+            <div class="opts">
+              <button class="opt" data-fb="실제 위기 확인">실제 위기</button>
+              <button class="opt" data-fb="위기 아님(절약 가구)">위기 아님</button>
+              <button class="opt" data-fb="부재 — 재방문 필요">부재·재방문</button>
+            </div>
+            <div class="done" id="fb-done"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom">
+        <div class="card">
+          <div class="card-h"><h2>행정동별 현황</h2><span class="cnt">플래그 ${D.region_dist.reduce((s,r)=>s+r.count,0)}건</span></div>
+          <div class="dist">
+            ${D.region_dist.map(r=>`
+              <div class="dist-row"><span class="dong">${r.dong}</span>
+                <div class="dist-track">
+                  <div class="dist-high" style="width:${r.high/maxDist*100}%"></div>
+                  <div class="dist-mid" style="width:${(r.count-r.high)/maxDist*100}%"></div>
+                </div>
+                <span class="cnt">${r.count}건 · 고위험 ${r.high}</span></div>`).join('')}
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>탐지 모델 성능</h2><span class="cnt">최근 학습 주기 기준</span></div>
+          <div class="metrics">
+            <div class="metric"><div class="k">정밀도 (플래그 적중률)</div>
+              <div class="v">${(M.precision*100).toFixed(1)}%</div>
+              <div class="s">기존 사용량 기준 대비 +${M.vs_simple_rule.precision_improvement_pct}%</div></div>
+            <div class="metric"><div class="k">재현율 (위기 포착률)</div>
+              <div class="v">${(M.recall*100).toFixed(1)}%</div>
+              <div class="s">고위험군 ${M.n_flagged}가구 중</div></div>
+            <div class="metric"><div class="k">타게팅 효율</div>
+              <div class="v">${M.lift_topk}×</div>
+              <div class="s">무작위 방문 대비</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>온기레이더 에너지복지 관제 시스템 v2.1</span>
+        <span class="r">데이터 출처: 검침 연동(동의 기반) · 기상청 ASOS · 갱신 ${genAt}</span>
+      </div>
+    </div>`;
+
+    // 이벤트 바인딩
+    root.querySelectorAll('tr.row').forEach(tr=>{
+      tr.addEventListener('click',()=>{ selId = tr.dataset.id; render(); });
+    });
+    root.querySelector('#dongSel').addEventListener('change',e=>{
+      dongFilter = e.target.value; render();
+    });
+    root.querySelectorAll('[data-act]').forEach(b=>{
+      b.addEventListener('click',()=>{
+        const m = {visit:'방문 배정 요청이 등록되었습니다 — '+h.id,
+                   doc:'감면·바우처 안내문 초안이 생성되었습니다 — '+h.id,
+                   plan:'금일 방문계획이 생성되었습니다 — 미조치 고위험 '+k.unvisited_high+'가구 포함'};
+        toast(m[b.dataset.act]);
+      });
+    });
+    root.querySelectorAll('.fb .opt').forEach(b=>{
+      b.addEventListener('click',()=>{
+        root.querySelectorAll('.fb .opt').forEach(o=>o.classList.remove('on'));
+        b.classList.add('on');
+        const d = root.querySelector('#fb-done');
+        d.style.display = 'block';
+        d.textContent = '"'+b.dataset.fb+'" 저장됨 — 다음 학습 주기에 반영됩니다.';
+      });
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
